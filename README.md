@@ -8,7 +8,7 @@ The project uses reproducible synthetic data.
 
 - Logistic Regression and XGBoost with temporal validation and probability calibration
 - Transaction amount, spending history, velocity, device, and location features
-- Cost-based APPROVE, REVIEW, and DECLINE decisions
+- Cost-based APPROVE, REVIEW, and DECLINE decisions with an analyst review-capacity limit
 - Authenticated single and batch scoring
 - SQLite audit storage, duplicate protection, and delayed fraud labels
 - Data drift monitoring and rolling model evaluation
@@ -74,17 +74,34 @@ Responses include `fraud_probability`, `risk_band`, `decision`, `reason_codes`, 
 Measured on 6,000 held-out transactions from a dataset of 30,000 synthetic transactions. Precision and recall use each model's selected review threshold.
 
 <!-- RESULTS START -->
-| Model | Average Precision | Precision | Recall |
-|---|---:|---:|---:|
-| Logistic Regression | 0.2145 | 0.0730 | 0.6939 |
-| XGBoost | 0.2300 | 0.0446 | 0.7959 |
+| Model | Average Precision | ROC-AUC | Precision | Recall | Reviewed | Declined |
+|---|---:|---:|---:|---:|---:|---:|
+| Logistic Regression | 0.2156 | 0.8077 | 0.2586 | 0.3061 | 2.6% | 17 |
+| XGBoost | 0.2302 | 0.7795 | 0.2970 | 0.3333 | 2.7% | 4 |
 
-**Logistic Regression** was selected because it had the lowest estimated cost on the validation data.
+**XGBoost** was selected because it had the lowest estimated cost on the validation data.
 
-Its review threshold is **0.02** and its decline threshold is **1.00**. It declined 0 transactions in the test set.
+Its review threshold is **0.111**, chosen as the cheapest threshold that keeps the review queue within capacity on validation data. Its decline threshold is **0.633**, the calibrated probability above which declining costs less than reviewing. It declined 4 test transactions, of which 3 were fraud.
 <!-- RESULTS END -->
 
 Detailed metrics are available in [reports](reports/).
+
+### Decision policy
+
+- **Decline threshold.** With calibrated probabilities, declining costs `false_decline_cost × (1 − p)` and reviewing costs `review_cost + fraud_cost × review_miss_rate × p`. Declining is cheaper above `p = 0.633` with the configured costs. The threshold is derived from costs rather than fitted to the few validation transactions with very high scores, which previously pushed it to 1.0, so nothing was ever declined.
+- **Review threshold.** The cheapest threshold whose review queue stays within `max_review_rate` (3% of traffic by default) on validation data.
+
+Without a capacity limit, the configured costs ($500 per missed fraud vs. $5 per review) make it "optimal" to review about 30–40% of all transactions at around 5% precision, which no fraud team could staff. The limit trades a higher modeled cost for a workable queue. Validation results for the selected model at different capacities:
+
+| Review capacity | Recall of flagged cases | Precision of flagged cases |
+|---:|---:|---:|
+| Unlimited (≈29% reviewed) | 0.77 | 0.06 |
+| 10% | 0.61 | 0.14 |
+| 5% | 0.51 | 0.22 |
+| **3% (default)** | **0.42** | **0.31** |
+| 1% | 0.27 | 0.57 |
+
+Adjust `max_review_rate` in `src/riskshield/config/settings.json` to match analyst capacity.
 
 ## Monitoring and tests
 
@@ -120,7 +137,7 @@ Generated data, model artifacts, databases, and secrets are excluded from Git.
 
 ## Limitations
 
-Synthetic results do not establish performance on real payments. The service expects precomputed customer history, and SQLite storage is intended for local use. Distributed feature storage and deployment infrastructure are outside the current scope.
+Synthetic results do not establish performance on real payments. The synthetic labels include noise the model cannot observe, which caps achievable average precision. The service expects precomputed customer history, and SQLite storage is intended for local use. The rate limit is a single per-process window shared by all callers, so one busy client can exhaust it for others. Distributed feature storage and deployment infrastructure are outside the current scope.
 
 ## License
 

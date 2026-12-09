@@ -174,6 +174,7 @@ def evaluate(data_path: Path, artifact_dir: Path, report_dir: Path) -> dict:
                 action: sum(policy.decide(float(v))[0] == action for v in p)
                 for action in ["APPROVE", "REVIEW", "DECLINE"]
             },
+            "declined_fraud": int(test.fraud_label.to_numpy()[p >= policy.decline_threshold].sum()),
         }
     (report_dir / "evaluation.json").write_text(json.dumps(results, indent=2))
     return results

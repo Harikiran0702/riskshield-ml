@@ -8,8 +8,13 @@ import xgboost as xgb
 from riskshield.config.settings import SETTINGS
 from riskshield.decisioning.policy import Policy
 from riskshield.evaluation.metrics import metrics
-from riskshield.evaluation.thresholds import action_cost, optimize
-from riskshield.explainability.reasons import contributions, reason_codes
+from riskshield.evaluation.thresholds import (
+    action_cost,
+    breakeven_decline_threshold,
+    optimize,
+    review_share,
+)
+from riskshield.explainability.reasons import CODES, PRESENCE_FEATURES, contributions, reason_codes
 from riskshield.features.engineering import build_features
 from riskshield.models.training import evaluate
 
@@ -55,17 +60,44 @@ def test_cost_matches_actions():
     assert action_cost(y, p, Policy(0.2, 0.8)) == 500 + 50 + 10 + 100
 
 
-def test_optimizer_global_grid_minimum():
+def test_breakeven_decline_threshold_from_costs():
+    # Decline when 100 * (1 - p) < 5 + 500 * 0.1 * p, i.e. p > 95 / 150.
+    assert breakeven_decline_threshold(SETTINGS) == pytest.approx(95 / 150)
+    with pytest.raises(ValueError):
+        breakeven_decline_threshold({**SETTINGS, "review_cost": 200.0})
+
+
+def test_optimizer_minimum_without_capacity():
     y, p = np.array([0, 1, 0, 1, 1]), np.array([0.01, 0.1, 0.3, 0.6, 0.9])
-    settings = {**SETTINGS, "threshold_steps": 11}
+    settings = {**SETTINGS, "threshold_steps": 11, "max_review_rate": None}
     policy, table = optimize(y, p, settings)
-    grid = np.linspace(0, 1, 11)
+    decline = breakeven_decline_threshold(settings)
+    assert policy.decline_threshold == pytest.approx(decline)
+    assert policy.decline_threshold < 1
+    grid = np.linspace(0, decline, settings["review_threshold_steps"])[:-1]
     assert action_cost(y, p, policy, settings) == min(
-        action_cost(y, p, Policy(r, d), settings) for r in grid for d in grid if r < d
+        action_cost(y, p, Policy(r, decline), settings) for r in grid
     )
     assert table.iloc[0].false_negatives == 0
     assert table.iloc[-1].false_negatives == y.sum()
     assert table.recall.is_monotonic_decreasing
+
+
+def test_optimizer_respects_review_capacity():
+    rng = np.random.default_rng(0)
+    p = rng.uniform(0, 0.6, 2000)
+    y = (rng.uniform(size=2000) < p).astype(int)
+    unconstrained, _ = optimize(y, p, {**SETTINGS, "max_review_rate": None})
+    capped, _ = optimize(y, p, {**SETTINGS, "max_review_rate": 0.05})
+    assert review_share(p, unconstrained) > 0.05
+    assert review_share(p, capped) <= 0.05
+    assert capped.review_threshold > unconstrained.review_threshold
+
+
+def test_high_risk_is_declined_by_trained_policy(bundle):
+    policy = bundle["policy"]
+    assert policy.decline_threshold < 1
+    assert policy.decide(0.99)[0] == "DECLINE"
 
 
 def test_model_training_and_selection(trained, bundle, frame):
@@ -93,6 +125,21 @@ def test_explanations_add_to_model_margin(trained, frame):
                 b["model"].decision_function(features),
             )
         assert all(1 <= len(r) <= 3 for r in reason_codes(b["model"], features, kind))
+
+
+def test_reason_codes_never_cite_absent_flags(trained, frame):
+    features = build_features(frame.iloc[-300:])
+    for kind in ["xgboost", "logistic"]:
+        b = joblib.load(trained / f"artifacts/{kind}.joblib")
+        for (_, row), codes in zip(
+            features.iterrows(), reason_codes(b["model"], features, kind), strict=True
+        ):
+            for code in codes:
+                sources = [f for f in PRESENCE_FEATURES if CODES[f] == code]
+                # A presence code (e.g. NEW_DEVICE) needs at least one source signal present.
+                assert not sources or any(row[f] != 0 for f in sources)
+            if "AMOUNT_ABOVE_CUSTOMER_BASELINE" in codes:
+                assert row["amount_ratio"] > 1
 
 
 def test_metadata_fingerprint(trained):

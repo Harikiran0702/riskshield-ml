@@ -21,6 +21,19 @@ CODES = {
     "customer_frequency": "CUSTOMER_ACTIVITY_SIGNAL",
     "cross_border": "CROSS_BORDER",
     "online_channel": "ONLINE_CHANNEL",
+    "ip_country_mismatch": "IP_COUNTRY_MISMATCH",
+}
+
+# Features whose reason code only makes sense when the signal is actually present.
+PRESENCE_FEATURES = {
+    "new_device",
+    "unusual_location",
+    "unusual_hour",
+    "cross_border",
+    "online_channel",
+    "ip_country_mismatch",
+    "transactions_10m",
+    "transactions_1h",
 }
 
 
@@ -41,23 +54,12 @@ def reason_codes(model: object, features: pd.DataFrame, kind: str) -> list[list[
             feature = features.columns[i]
             code = CODES[feature]
             value = features.iloc[position, i]
-            # A tree may assign risk to an absent flag. Never claim that flag is present.
-            if (
-                feature
-                in {
-                    "new_device",
-                    "unusual_location",
-                    "unusual_hour",
-                    "cross_border",
-                    "online_channel",
-                    "transactions_10m",
-                    "transactions_1h",
-                }
-                and value == 0
-            ):
-                code = feature.upper() + "_SIGNAL"
+            # A model may assign risk to an absent flag (e.g. "no new device"). Showing that
+            # to an analyst as a reason is misleading, so only present signals are reported.
+            if feature in PRESENCE_FEATURES and value == 0:
+                continue
             if feature == "amount_ratio" and value <= 1:
-                code = "AMOUNT_RELATIVE_TO_BASELINE"
+                continue
             if code not in codes:
                 codes.append(code)
             if len(codes) == 3:

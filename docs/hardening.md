@@ -42,7 +42,7 @@ The rate limit is process-local. SQLite serializes scoring writes; it is not a d
 Submit outcomes through `POST /labels` with `transaction_id` and a binary `fraud_label`. Report performance at an explicit threshold:
 
 ```bash
-python scripts/label_report.py --threshold 0.02
+python scripts/label_report.py --threshold 0.11
 ```
 
 The report includes label coverage. Missing labels are not treated as legitimate transactions. Separate policy versions when comparing operational performance.

@@ -4,7 +4,7 @@
 
 | Check | Result |
 |---|---|
-| Pytest | 58 passed |
+| Pytest | 62 passed |
 | Ruff lint and formatting | Passed |
 | Dependency compatibility | Passed |
 | Model training and evaluation | Passed |
@@ -22,10 +22,10 @@ The dataset contains 30,000 synthetic transactions, split chronologically into 1
 
 | Model | Average Precision | ROC-AUC | Precision | Recall |
 |---|---:|---:|---:|---:|
-| Logistic Regression | 0.2145 | 0.8078 | 0.0730 | 0.6939 |
-| XGBoost | 0.2300 | 0.7821 | 0.0446 | 0.7959 |
+| Logistic Regression | 0.2156 | 0.8077 | 0.2586 | 0.3061 |
+| XGBoost | 0.2302 | 0.7795 | 0.2970 | 0.3333 |
 
-Logistic Regression was selected by validation cost, with review and decline thresholds of 0.02 and 1.00. Three rolling backtests and customer-cluster uncertainty estimates are recorded in `reports/backtest.json`.
+XGBoost was selected by validation cost, with review and decline thresholds of 0.111 and 0.633. The decline threshold is derived from the cost settings, and the review threshold is the cheapest one that keeps the review queue within 3% of validation traffic. Three rolling backtests and customer-cluster uncertainty estimates are recorded in `reports/backtest.json`.
 
 Calibration uses a separate chronological window. Feature contributions explain the underlying model before calibration. Synthetic evaluation does not establish performance on real transactions.
 
