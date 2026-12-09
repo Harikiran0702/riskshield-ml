@@ -22,6 +22,7 @@ FEATURE_NAMES = [
     "amount_deviation",
     "cross_border",
     "online_channel",
+    "ip_country_mismatch",
 ]
 
 
@@ -46,6 +47,8 @@ def build_features(frame: pd.DataFrame) -> pd.DataFrame:
         / frame["historical_std_amount"].clip(1),
         "cross_border": (frame["country"] != frame["home_country"]).astype(float),
         "online_channel": (frame["payment_channel"] != "pos").astype(float),
+        # IP geolocation disagreeing with the card-present/transaction country.
+        "ip_country_mismatch": (frame["ip_country"] != frame["country"]).astype(float),
     }
     result = pd.DataFrame(values, index=frame.index)[FEATURE_NAMES].astype(float)
     if not np.isfinite(result.to_numpy()).all():

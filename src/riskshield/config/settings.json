@@ -3,6 +3,7 @@
  "train_fraction": 0.6, "validation_fraction": 0.2, "calibration_fraction": 0.2,
  "fraud_cost": 500.0, "review_cost": 5.0, "false_decline_cost": 100.0,
  "review_miss_rate": 0.1, "threshold_steps": 101,
+ "max_review_rate": 0.03, "review_threshold_steps": 1001,
  "default_review_threshold": 0.05, "default_decline_threshold": 0.8,
  "psi_alert": 0.2, "missing_alert": 0.05, "volume_alert": 0.3,
  "latency_alert_ms": 100.0, "max_batch_size": 100,
