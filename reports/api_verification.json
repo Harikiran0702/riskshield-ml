@@ -1,6 +1,6 @@
 {
   "requests": 30,
-  "p50_ms": 5.4055,
-  "p95_ms": 6.897949999999999,
+  "p50_ms": 6.684,
+  "p95_ms": 11.269199999999996,
   "scope": "feature transformation, model prediction and explanation; excludes HTTP"
 }

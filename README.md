@@ -7,7 +7,7 @@ The project uses reproducible synthetic data.
 ## Features
 
 - Logistic Regression and XGBoost with temporal validation and probability calibration
-- Transaction amount, spending history, velocity, device, and location features
+- Transaction amount, spending history, velocity, device, location, and account-age features, including saturating (capped) versions of amount ratio and velocity
 - Cost-based APPROVE, REVIEW, and DECLINE decisions with an analyst review-capacity limit
 - Authenticated single and batch scoring
 - SQLite audit storage, duplicate protection, and delayed fraud labels
@@ -76,12 +76,12 @@ Measured on 6,000 held-out transactions from a dataset of 30,000 synthetic trans
 <!-- RESULTS START -->
 | Model | Average Precision | ROC-AUC | Precision | Recall | Reviewed | Declined |
 |---|---:|---:|---:|---:|---:|---:|
-| Logistic Regression | 0.2156 | 0.8077 | 0.2586 | 0.3061 | 2.6% | 17 |
-| XGBoost | 0.2302 | 0.7795 | 0.2970 | 0.3333 | 2.7% | 4 |
+| Logistic Regression | 0.2598 | 0.8082 | 0.2230 | 0.4082 | 4.4% | 5 |
+| XGBoost | 0.2330 | 0.7829 | 0.2180 | 0.3946 | 4.4% | 4 |
 
-**XGBoost** was selected because it had the lowest estimated cost on the validation data.
+**Logistic Regression** was selected because it had the lowest estimated cost on the validation data.
 
-Its review threshold is **0.111**, chosen as the cheapest threshold that keeps the review queue within capacity on validation data. Its decline threshold is **0.633**, the calibrated probability above which declining costs less than reviewing. It declined 4 test transactions, of which 3 were fraud.
+Its review threshold is **0.062**, chosen as the cheapest threshold that keeps the review queue within capacity on validation data. Its decline threshold is **0.633**, the calibrated probability above which declining costs less than reviewing. It declined 5 test transactions, of which 5 were fraud.
 <!-- RESULTS END -->
 
 Detailed metrics are available in [reports](reports/).
@@ -89,17 +89,17 @@ Detailed metrics are available in [reports](reports/).
 ### Decision policy
 
 - **Decline threshold.** With calibrated probabilities, declining costs `false_decline_cost × (1 − p)` and reviewing costs `review_cost + fraud_cost × review_miss_rate × p`. Declining is cheaper above `p = 0.633` with the configured costs. The threshold is derived from costs rather than fitted to the few validation transactions with very high scores, which previously pushed it to 1.0, so nothing was ever declined.
-- **Review threshold.** The cheapest threshold whose review queue stays within `max_review_rate` (3% of traffic by default) on validation data.
+- **Review threshold.** The cheapest threshold whose review queue stays within `max_review_rate` (5% of traffic by default) on validation data.
 
-Without a capacity limit, the configured costs ($500 per missed fraud vs. $5 per review) make it "optimal" to review about 30–40% of all transactions at around 5% precision, which no fraud team could staff. The limit trades a higher modeled cost for a workable queue. Validation results for the selected model at different capacities:
+Without a capacity limit, the configured costs ($500 per missed fraud vs. $5 per review) make it "optimal" to review about 20% of all transactions at under 10% precision, which no fraud team could staff. The limit trades a higher modeled cost for a workable queue. Validation results for the selected model at different capacities:
 
 | Review capacity | Recall of flagged cases | Precision of flagged cases |
 |---:|---:|---:|
-| Unlimited (≈29% reviewed) | 0.77 | 0.06 |
-| 10% | 0.61 | 0.14 |
-| 5% | 0.51 | 0.22 |
-| **3% (default)** | **0.42** | **0.31** |
-| 1% | 0.27 | 0.57 |
+| Unlimited (≈20% reviewed) | 0.76 | 0.08 |
+| 10% | 0.63 | 0.14 |
+| **5% (default)** | **0.53** | **0.22** |
+| 3% | 0.41 | 0.30 |
+| 1% | 0.25 | 0.50 |
 
 Adjust `max_review_rate` in `src/riskshield/config/settings.json` to match analyst capacity.
 

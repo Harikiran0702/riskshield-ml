@@ -23,6 +23,9 @@ FEATURE_NAMES = [
     "cross_border",
     "online_channel",
     "ip_country_mismatch",
+    "amount_ratio_capped",
+    "transactions_10m_capped",
+    "new_account",
 ]
 
 
@@ -49,6 +52,11 @@ def build_features(frame: pd.DataFrame) -> pd.DataFrame:
         "online_channel": (frame["payment_channel"] != "pos").astype(float),
         # IP geolocation disagreeing with the card-present/transaction country.
         "ip_country_mismatch": (frame["ip_country"] != frame["country"]).astype(float),
+        # Saturating versions: beyond ~8x the usual amount or ~4 rapid transactions,
+        # extra magnitude adds little risk. Linear models cannot learn that plateau alone.
+        "amount_ratio_capped": (frame["transaction_amount"] / avg).clip(upper=8),
+        "transactions_10m_capped": frame["transactions_10m"].clip(upper=4),
+        "new_account": (frame["account_age_days"] < 60).astype(float),
     }
     result = pd.DataFrame(values, index=frame.index)[FEATURE_NAMES].astype(float)
     if not np.isfinite(result.to_numpy()).all():
