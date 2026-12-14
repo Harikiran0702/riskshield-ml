@@ -1,64 +1,64 @@
 {
   "logistic": {
-    "brier_score": 0.02157260865406074,
-    "log_loss": 0.09510836049076161,
-    "roc_auc": 0.8076839483444155,
-    "average_precision": 0.21562443314308755,
-    "precision": 0.25862068965517243,
-    "recall": 0.30612244897959184,
-    "f1": 0.2803738317757009,
-    "fraud_detection_rate": 0.30612244897959184,
-    "false_positive_rate": 0.022039979497693492,
+    "brier_score": 0.02077642846408777,
+    "log_loss": 0.09157738739565559,
+    "roc_auc": 0.8082220757771756,
+    "average_precision": 0.25975968798410065,
+    "precision": 0.22304832713754646,
+    "recall": 0.40816326530612246,
+    "f1": 0.28846153846153844,
+    "fraud_detection_rate": 0.40816326530612246,
+    "false_positive_rate": 0.03570818383734837,
     "confusion_matrix": [
       [
-        5724,
-        129
+        5644,
+        209
       ],
       [
-        102,
-        45
+        87,
+        60
       ]
     ],
     "policy": {
-      "review_threshold": 0.09309999999999999,
+      "review_threshold": 0.062066666666666666,
       "decline_threshold": 0.6333333333333333
     },
-    "test_action_cost": 54385.0,
+    "test_action_cost": 47570.0,
     "decisions": {
-      "APPROVE": 5826,
-      "REVIEW": 157,
-      "DECLINE": 17
+      "APPROVE": 5731,
+      "REVIEW": 264,
+      "DECLINE": 5
     },
-    "declined_fraud": 9
+    "declined_fraud": 5
   },
   "xgboost": {
-    "brier_score": 0.02106701404611081,
-    "log_loss": 0.09452290038830498,
-    "roc_auc": 0.7795258202375432,
-    "average_precision": 0.23021647756040522,
-    "precision": 0.296969696969697,
-    "recall": 0.3333333333333333,
-    "f1": 0.3141025641025641,
-    "fraud_detection_rate": 0.3333333333333333,
-    "false_positive_rate": 0.019818896292499572,
+    "brier_score": 0.021006917102092806,
+    "log_loss": 0.09412850302188684,
+    "roc_auc": 0.7828638374878398,
+    "average_precision": 0.2330045026672143,
+    "precision": 0.21804511278195488,
+    "recall": 0.3945578231292517,
+    "f1": 0.28087167070217917,
+    "fraud_detection_rate": 0.3945578231292517,
+    "false_positive_rate": 0.035537331283102686,
     "confusion_matrix": [
       [
-        5737,
-        116
+        5645,
+        208
       ],
       [
-        98,
-        49
+        89,
+        58
       ]
     ],
     "policy": {
-      "review_threshold": 0.11083333333333333,
+      "review_threshold": 0.06713333333333332,
       "decline_threshold": 0.6333333333333333
     },
-    "test_action_cost": 52205.0,
+    "test_action_cost": 48660.0,
     "decisions": {
-      "APPROVE": 5835,
-      "REVIEW": 161,
+      "APPROVE": 5734,
+      "REVIEW": 262,
       "DECLINE": 4
     },
     "declined_fraud": 3

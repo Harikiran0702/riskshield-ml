@@ -22,6 +22,9 @@ CODES = {
     "cross_border": "CROSS_BORDER",
     "online_channel": "ONLINE_CHANNEL",
     "ip_country_mismatch": "IP_COUNTRY_MISMATCH",
+    "amount_ratio_capped": "AMOUNT_ABOVE_CUSTOMER_BASELINE",
+    "transactions_10m_capped": "HIGH_TRANSACTION_VELOCITY",
+    "new_account": "NEW_ACCOUNT",
 }
 
 # Features whose reason code only makes sense when the signal is actually present.
@@ -34,6 +37,8 @@ PRESENCE_FEATURES = {
     "ip_country_mismatch",
     "transactions_10m",
     "transactions_1h",
+    "transactions_10m_capped",
+    "new_account",
 }
 
 
@@ -58,7 +63,7 @@ def reason_codes(model: object, features: pd.DataFrame, kind: str) -> list[list[
             # to an analyst as a reason is misleading, so only present signals are reported.
             if feature in PRESENCE_FEATURES and value == 0:
                 continue
-            if feature == "amount_ratio" and value <= 1:
+            if feature in {"amount_ratio", "amount_ratio_capped"} and value <= 1:
                 continue
             if code not in codes:
                 codes.append(code)

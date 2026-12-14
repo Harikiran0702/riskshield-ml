@@ -1,12 +1,13 @@
 {
   "transaction_id": "TXN-0029999",
-  "fraud_probability": 0.0065940250121969005,
+  "fraud_probability": 0.006747427115960363,
   "risk_band": "LOW",
   "decision": "APPROVE",
   "reason_codes": [
     "MERCHANT_RISK_SIGNAL",
-    "MERCHANT_CATEGORY_SIGNAL"
+    "MERCHANT_CATEGORY_SIGNAL",
+    "HIGH_SPENDING_VELOCITY"
   ],
   "model_version": "1.1.0",
-  "scoring_latency_ms": 5.467
+  "scoring_latency_ms": 9.267
 }

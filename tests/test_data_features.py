@@ -78,3 +78,13 @@ def test_temporal_boundaries(frame):
 def test_one_class_split_rejected(frame):
     with pytest.raises(ValueError):
         temporal_split(frame.assign(fraud_label=0))
+
+
+def test_saturating_and_new_account_features(frame):
+    features = build_features(frame)
+    ratio = frame.transaction_amount / frame.historical_avg_amount.clip(lower=1)
+    assert features.amount_ratio_capped.max() <= 8
+    assert np.allclose(features.amount_ratio_capped, ratio.clip(upper=8))
+    assert features.transactions_10m_capped.max() <= 4
+    assert set(features.new_account.unique()) <= {0.0, 1.0}
+    assert (features.new_account == (frame.account_age_days < 60)).all()
